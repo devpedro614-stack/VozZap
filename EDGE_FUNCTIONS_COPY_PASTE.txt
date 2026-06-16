@@ -1,0 +1,228 @@
+/*
+=======================================================
+EDGE FUNCTIONS - Copie e Cole no Supabase Dashboard
+=======================================================
+
+INSTRUÇÕES:
+1. Vá para Supabase Dashboard → Edge Functions
+2. Crie uma nova function com o nome especificado
+3. Copie TODO o código abaixo até a próxima seção
+4. Deploy
+5. Copie a URL gerada
+
+=======================================================
+*/
+
+// -------------------------------------------------------
+// FUNCTION 1: delete_audio_post
+// -------------------------------------------------------
+// Nome: delete_audio_post
+// Template: HTTP request with Postgres
+// Descrição: Deleta um post de áudio com validação de permissão
+
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+
+const supabaseUrl = Deno.env.get('SUPABASE_URL')!
+const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+
+const supabase = createClient(supabaseUrl, supabaseServiceKey)
+
+serve(async (req) => {
+  if (req.method !== 'POST') {
+    return new Response('Method not allowed', { status: 405 })
+  }
+
+  const authHeader = req.headers.get('Authorization')
+  if (!authHeader) {
+    return new Response('Missing authorization header', { status: 401 })
+  }
+
+  const token = authHeader.replace('Bearer ', '')
+  const { data: { user }, error: authError } = await supabase.auth.getUser(token)
+
+  if (authError || !user) {
+    return new Response('Unauthorized', { status: 401 })
+  }
+
+  try {
+    const { postId } = await req.json()
+
+    if (!postId) {
+      return new Response(
+        JSON.stringify({ error: 'postId is required' }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
+      )
+    }
+
+    // Verificar se o post pertence ao usuário
+    const { data: post, error: fetchError } = await supabase
+      .from('audio_posts')
+      .select('id, user_id')
+      .eq('id', postId)
+      .single()
+
+    if (fetchError || !post) {
+      return new Response(
+        JSON.stringify({ error: 'Post not found' }),
+        { status: 404, headers: { 'Content-Type': 'application/json' } }
+      )
+    }
+
+    if (post.user_id !== user.id) {
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized - you do not own this post' }),
+        { status: 403, headers: { 'Content-Type': 'application/json' } }
+      )
+    }
+
+    // Deletar post (cascata deleta comentários e likes automaticamente)
+    const { error: deleteError } = await supabase
+      .from('audio_posts')
+      .delete()
+      .eq('id', postId)
+
+    if (deleteError) throw deleteError
+
+    return new Response(
+      JSON.stringify({ message: 'Post deleted successfully' }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } }
+    )
+  } catch (error) {
+    console.error('Delete post error:', error)
+    return new Response(
+      JSON.stringify({ error: error.message || 'Internal server error' }),
+      { status: 500, headers: { 'Content-Type': 'application/json' } }
+    )
+  }
+})
+
+// -------------------------------------------------------
+// FIM DA FUNCTION 1
+// -------------------------------------------------------
+
+
+// -------------------------------------------------------
+// FUNCTION 2: delete_user_account
+// -------------------------------------------------------
+// Nome: delete_user_account
+// Template: HTTP request with Postgres
+// Descrição: Deleta completamente a conta do usuário com cascata
+
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+
+const supabaseUrl = Deno.env.get('SUPABASE_URL')!
+const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+
+const supabase = createClient(supabaseUrl, supabaseServiceKey)
+
+serve(async (req) => {
+  if (req.method !== 'POST') {
+    return new Response('Method not allowed', { status: 405 })
+  }
+
+  const authHeader = req.headers.get('Authorization')
+  if (!authHeader) {
+    return new Response('Missing authorization header', { status: 401 })
+  }
+
+  const token = authHeader.replace('Bearer ', '')
+  const { data: { user }, error: authError } = await supabase.auth.getUser(token)
+
+  if (authError || !user) {
+    return new Response('Unauthorized', { status: 401 })
+  }
+
+  try {
+    console.log(`Iniciando exclusão de conta para usuário: ${user.id}`)
+
+    // 1. Deletar posts (cascata deleta likes e comentários)
+    const { error: postsError } = await supabase
+      .from('audio_posts')
+      .delete()
+      .eq('user_id', user.id)
+
+    if (postsError) {
+      console.error('Posts delete error:', postsError)
+      // Continua mesmo com erro
+    }
+
+    // 2. Deletar seguidores
+    const { error: followersError } = await supabase
+      .from('followers')
+      .delete()
+      .or(`follower_id.eq.${user.id},following_id.eq.${user.id}`)
+
+    if (followersError) {
+      console.error('Followers delete error:', followersError)
+      // Continua mesmo com erro
+    }
+
+    // 3. Deletar participação em conversas
+    const { error: conversationsError } = await supabase
+      .from('conversation_participants')
+      .delete()
+      .eq('user_id', user.id)
+
+    if (conversationsError) {
+      console.error('Conversations delete error:', conversationsError)
+      // Continua mesmo com erro
+    }
+
+    // 4. Deletar perfil
+    const { error: profileError } = await supabase
+      .from('profiles')
+      .delete()
+      .eq('id', user.id)
+
+    if (profileError) throw profileError
+
+    // 5. Deletar usuário de auth (DEVE SER POR ÚLTIMO)
+    const { error: deleteError } = await supabase.auth.admin.deleteUser(user.id)
+
+    if (deleteError) throw deleteError
+
+    console.log(`Conta deletada com sucesso: ${user.id}`)
+
+    return new Response(
+      JSON.stringify({ message: 'User account deleted successfully' }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } }
+    )
+  } catch (error) {
+    console.error('Delete account error:', error)
+    return new Response(
+      JSON.stringify({ error: error.message || 'Internal server error' }),
+      { status: 500, headers: { 'Content-Type': 'application/json' } }
+    )
+  }
+})
+
+// -------------------------------------------------------
+// FIM DA FUNCTION 2
+// -------------------------------------------------------
+
+
+/*
+=======================================================
+RESUMO DAS CONFIGURAÇÕES
+=======================================================
+
+FUNCTION 1: delete_audio_post
+- URL: https://[seu-projeto].supabase.co/functions/v1/delete_audio_post
+- Método: POST
+- Header: Authorization: Bearer [token]
+- Body: { "postId": "uuid" }
+- Resposta: { "message": "Post deleted successfully" }
+- Erro: 403 se não for o dono, 404 se não existir
+
+FUNCTION 2: delete_user_account
+- URL: https://[seu-projeto].supabase.co/functions/v1/delete_user_account
+- Método: POST
+- Header: Authorization: Bearer [token]
+- Body: {} (vazio)
+- Resposta: { "message": "User account deleted successfully" }
+- Erro: 401 se não autenticado
+
+=======================================================
+*/

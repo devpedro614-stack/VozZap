@@ -1,0 +1,144 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: 0 0% 100%;
+  --foreground: 217 33% 17%;
+  --card: 0 0% 100%;
+  --card-foreground: 217 33% 17%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 217 33% 17%;
+  --primary: 153 79% 49%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 156 41% 19%;
+  --secondary-foreground: 0 0% 100%;
+  --muted: 0 0% 93%;
+  --muted-foreground: 0 0% 45%;
+  --accent: 153 79% 49%;
+  --accent-foreground: 0 0% 100%;
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 0 0% 89%;
+  --input: 0 0% 89%;
+  --ring: 153 79% 49%;
+  --radius: 0.75rem;
+
+  --vozzo-green: #25D366;
+  --vozzo-dark-green: #075E54;
+  --vozzo-gray: #ECE5DD;
+  --vozzo-grafite: #111827;
+}
+
+.dark {
+  --background: 217 33% 8%;
+  --foreground: 0 0% 95%;
+  --card: 217 33% 12%;
+  --card-foreground: 0 0% 95%;
+  --popover: 217 33% 12%;
+  --popover-foreground: 0 0% 95%;
+  --primary: 153 79% 49%;
+  --primary-foreground: 0 0% 5%;
+  --secondary: 156 41% 19%;
+  --secondary-foreground: 0 0% 95%;
+  --muted: 217 33% 18%;
+  --muted-foreground: 0 0% 65%;
+  --accent: 153 79% 49%;
+  --accent-foreground: 0 0% 5%;
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 217 33% 20%;
+  --input: 217 33% 20%;
+  --ring: 153 79% 49%;
+}
+
+* {
+  border-color: hsl(var(--border));
+}
+
+body {
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+::-webkit-scrollbar {
+  width: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #25D366;
+  border-radius: 2px;
+}
+
+.audio-wave {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+}
+
+.audio-wave span {
+  display: inline-block;
+  width: 3px;
+  background: #25D366;
+  border-radius: 2px;
+  animation: wave 1.2s ease-in-out infinite;
+}
+
+.audio-wave span:nth-child(2) {
+  animation-delay: 0.1s;
+}
+
+.audio-wave span:nth-child(3) {
+  animation-delay: 0.2s;
+}
+
+.audio-wave span:nth-child(4) {
+  animation-delay: 0.3s;
+}
+
+.audio-wave span:nth-child(5) {
+  animation-delay: 0.4s;
+}
+
+.audio-wave span:nth-child(6) {
+  animation-delay: 0.3s;
+}
+
+.audio-wave span:nth-child(7) {
+  animation-delay: 0.2s;
+}
+
+.audio-wave span:nth-child(8) {
+  animation-delay: 0.1s;
+}
+
+@keyframes wave {
+
+  0%,
+  100% {
+    height: 6px;
+  }
+
+  50% {
+    height: 22px;
+  }
+}
+
+.gradient-vozzo {
+  background: linear-gradient(135deg, #075E54 0%, #25D366 100%);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+}

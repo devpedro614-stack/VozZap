@@ -151,6 +151,8 @@ export function PostCard({ post, onDelete, onEdit }: PostCardProps) {
                 <button
                   onClick={() => setShowMenu(!showMenu)}
                   className="p-1.5 rounded-lg hover:bg-muted transition-colors"
+                  aria-label="Menu de opções"
+                  title="Menu de opções"
                 >
                   <MoreVertical className="w-4 h-4 text-muted-foreground" />
                 </button>
@@ -221,6 +223,8 @@ export function PostCard({ post, onDelete, onEdit }: PostCardProps) {
           <button
             onClick={handleShare}
             className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-[#25D366] transition-colors ml-auto"
+            aria-label="Compartilhar publicação"
+            title="Compartilhar"
           >
             <Share2 className="w-4 h-4" />
           </button>

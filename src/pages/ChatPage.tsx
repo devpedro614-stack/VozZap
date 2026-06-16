@@ -90,6 +90,15 @@ export function ChatPage() {
   };
 
   const startRecording = async () => {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      toast({
+        title: "Microfone não suportado",
+        description: "Seu navegador não suporta gravação de áudio.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const mr = new MediaRecorder(stream);
@@ -104,8 +113,27 @@ export function ChatPage() {
       mr.start();
       setMediaRecorder(mr);
       setRecording(true);
-    } catch {
-      toast({ title: "Erro ao acessar microfone", variant: "destructive" });
+    } catch (error) {
+      const reason = error instanceof Error ? error.name : undefined;
+      if (reason === "NotAllowedError" || reason === "PermissionDeniedError") {
+        toast({
+          title: "Permissão negada",
+          description: "Permita o acesso ao microfone nas configurações do navegador.",
+          variant: "destructive",
+        });
+      } else if (reason === "NotFoundError" || reason === "DevicesNotFoundError") {
+        toast({
+          title: "Microfone não encontrado",
+          description: "Conecte um microfone e tente novamente.",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Erro ao acessar microfone",
+          description: String(error),
+          variant: "destructive",
+        });
+      }
     }
   };
 
@@ -142,7 +170,12 @@ export function ChatPage() {
     <div className="flex flex-col h-screen max-w-xl mx-auto">
       {/* Header */}
       <div className="flex items-center gap-3 px-4 py-3 border-b border-border bg-background">
-        <button onClick={() => navigate("/messages")} className="p-2 -ml-2 rounded-lg hover:bg-muted">
+        <button
+          onClick={() => navigate("/messages")}
+          className="p-2 -ml-2 rounded-lg hover:bg-muted"
+          aria-label="Voltar para mensagens"
+          title="Voltar para mensagens"
+        >
           <ArrowLeft className="w-5 h-5" />
         </button>
         {otherUser && (
@@ -171,11 +204,10 @@ export function ChatPage() {
             return (
               <div key={msg.id} className={`flex ${isMe ? "justify-end" : "justify-start"}`}>
                 <div
-                  className={`max-w-[80%] rounded-2xl px-3 py-2 shadow-sm ${
-                    isMe
-                      ? "bg-[#DCF8C6] dark:bg-[#075E54] text-gray-800 dark:text-white rounded-tr-sm"
-                      : "bg-white dark:bg-card text-gray-800 dark:text-foreground rounded-tl-sm"
-                  }`}
+                  className={`max-w-[80%] rounded-2xl px-3 py-2 shadow-sm ${isMe
+                    ? "bg-[#DCF8C6] dark:bg-[#075E54] text-gray-800 dark:text-white rounded-tr-sm"
+                    : "bg-white dark:bg-card text-gray-800 dark:text-foreground rounded-tl-sm"
+                    }`}
                 >
                   {msg.message_type === "audio" && msg.audio_url ? (
                     <AudioPlayer src={msg.audio_url} compact />
@@ -199,7 +231,12 @@ export function ChatPage() {
           <div className="flex-1 flex items-center gap-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 rounded-full px-4 py-2">
             <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
             <span className="text-sm text-red-600 dark:text-red-400 flex-1">Gravando...</span>
-            <button onClick={stopRecording} className="text-red-500">
+            <button
+              onClick={stopRecording}
+              className="text-red-500"
+              aria-label="Parar gravação"
+              title="Parar gravação"
+            >
               <X className="w-5 h-5" />
             </button>
           </div>

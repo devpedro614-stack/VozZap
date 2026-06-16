@@ -60,6 +60,15 @@ export function PublishPage() {
   };
 
   const startRecording = async () => {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      toast({
+        title: "Microfone não suportado",
+        description: "Seu navegador não suporta gravação de áudio.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const mr = new MediaRecorder(stream);
@@ -75,8 +84,27 @@ export function PublishPage() {
       mr.start();
       setMediaRecorder(mr);
       setRecording(true);
-    } catch {
-      toast({ title: "Erro ao acessar microfone", variant: "destructive" });
+    } catch (error) {
+      const reason = error instanceof Error ? error.name : undefined;
+      if (reason === "NotAllowedError" || reason === "PermissionDeniedError") {
+        toast({
+          title: "Permissão negada",
+          description: "Permita o acesso ao microfone nas configurações do navegador.",
+          variant: "destructive",
+        });
+      } else if (reason === "NotFoundError" || reason === "DevicesNotFoundError") {
+        toast({
+          title: "Microfone não encontrado",
+          description: "Conecte um microfone e tente novamente.",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Erro ao acessar microfone",
+          description: String(error),
+          variant: "destructive",
+        });
+      }
     }
   };
 
@@ -92,6 +120,14 @@ export function PublishPage() {
       audio.onloadedmetadata = () => resolve(Math.round(audio.duration));
       audio.onerror = () => resolve(0);
     });
+  };
+
+  const getProgressWidthClass = (progress: number) => {
+    if (progress >= 100) return "w-full";
+    if (progress >= 75) return "w-3/4";
+    if (progress >= 50) return "w-1/2";
+    if (progress >= 25) return "w-1/4";
+    return "w-0";
   };
 
   const onSubmit = async (data: FormData) => {
@@ -183,6 +219,7 @@ export function PublishPage() {
                 type="file"
                 accept="audio/*"
                 className="hidden"
+                aria-label="Selecionar arquivo de áudio"
                 onChange={handleFileChange}
               />
             </div>
@@ -197,6 +234,8 @@ export function PublishPage() {
                   type="button"
                   onClick={() => { setAudioFile(null); setAudioUrl(null); }}
                   className="p-1.5 rounded-lg hover:bg-muted transition-colors"
+                  aria-label="Remover áudio selecionado"
+                  title="Remover áudio"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -251,8 +290,7 @@ export function PublishPage() {
           <div className="space-y-2">
             <div className="h-2 bg-muted rounded-full overflow-hidden">
               <div
-                className="h-full bg-[#25D366] rounded-full transition-all duration-300"
-                style={{ width: `${uploadProgress}%` }}
+                className={`h-full bg-[#25D366] rounded-full transition-all duration-300 ${getProgressWidthClass(uploadProgress)}`}
               />
             </div>
             <p className="text-xs text-muted-foreground text-center">Enviando... {uploadProgress}%</p>

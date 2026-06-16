@@ -100,6 +100,24 @@ AFTER INSERT ON public.likes
 FOR EACH ROW
 EXECUTE FUNCTION update_post_likes_count_on_insert();
 
+-- 7️⃣ Trigger: Deletar conversa vazia quando todos os participantes saem
+CREATE OR REPLACE FUNCTION delete_empty_conversations()
+RETURNS TRIGGER AS $$
+BEGIN
+  DELETE FROM public.conversations
+  WHERE id = OLD.conversation_id
+    AND NOT EXISTS (
+      SELECT 1 FROM public.conversation_participants WHERE conversation_id = OLD.conversation_id
+    );
+  RETURN OLD;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER delete_empty_conversations_trigger
+AFTER DELETE ON public.conversation_participants
+FOR EACH ROW
+EXECUTE FUNCTION delete_empty_conversations();
+
 -- ========================================
 -- VERIFICAÇÃO DE TRIGGERS
 -- ========================================

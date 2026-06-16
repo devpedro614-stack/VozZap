@@ -64,10 +64,8 @@ export function NewConversationModal({ onClose, onConversationCreated }: NewConv
       .single();
 
     if (conv) {
-      await supabase.from("conversation_participants").insert([
-        { conversation_id: conv.id, user_id: user.id },
-        { conversation_id: conv.id, user_id: targetUser.id },
-      ]);
+      await supabase.from("conversation_participants").insert({ conversation_id: conv.id, user_id: user.id });
+      await supabase.from("conversation_participants").insert({ conversation_id: conv.id, user_id: targetUser.id });
       onConversationCreated(conv.id);
     }
   };
@@ -77,7 +75,12 @@ export function NewConversationModal({ onClose, onConversationCreated }: NewConv
       <div className="bg-card w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl max-h-[80vh] flex flex-col">
         <div className="flex items-center justify-between p-4 border-b border-border">
           <h3 className="font-semibold">Nova conversa</h3>
-          <button onClick={onClose} className="p-2 rounded-lg hover:bg-muted">
+          <button
+            onClick={onClose}
+            className="p-2 rounded-lg hover:bg-muted"
+            aria-label="Fechar modal"
+            title="Fechar modal"
+          >
             <X className="w-5 h-5" />
           </button>
         </div>
